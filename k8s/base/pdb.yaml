@@ -1,6 +1,13 @@
 # ===================================
 # Pod Disruption Budgets - High Availability
 # ===================================
+# Budgets are expressed as maxUnavailable, never minAvailable: the dev overlay
+# runs a single replica per component, and minAvailable: 1 on one replica allows
+# zero evictions, which blocks node drains (NKP upgrades) forever.
+#
+# unhealthyPodEvictionPolicy: AlwaysAllow lets a drain evict pods that are
+# running but not Ready (e.g. backend while Redis is restarting), which the
+# default policy refuses as long as the budget is not met. Requires Kubernetes >= 1.27.
 
 # Backend PDB
 apiVersion: policy/v1
@@ -11,7 +18,8 @@ metadata:
     app.kubernetes.io/name: realtime-poll
     app.kubernetes.io/component: backend
 spec:
-  minAvailable: 1
+  maxUnavailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow
   selector:
     matchLabels:
       app.kubernetes.io/name: realtime-poll
@@ -27,7 +35,8 @@ metadata:
     app.kubernetes.io/name: realtime-poll
     app.kubernetes.io/component: frontend
 spec:
-  minAvailable: 1
+  maxUnavailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow
   selector:
     matchLabels:
       app.kubernetes.io/name: realtime-poll
@@ -44,6 +53,7 @@ metadata:
     app.kubernetes.io/component: redis
 spec:
   maxUnavailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow
   selector:
     matchLabels:
       app.kubernetes.io/name: realtime-poll
